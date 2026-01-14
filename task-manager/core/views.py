@@ -1,17 +1,26 @@
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
-from .models import ProjectMember, Project, Task
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
+from django.http import HttpResponse
+
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 
+from .models import Project, ProjectMember, Task
+
+
+# ======================
+# PROJECTS
+# ======================
 
 @login_required
 def project_list(request):
-    memberships = ProjectMember.objects.filter(user=request.user)
+    memberships = ProjectMember.objects.filter(
+        user=request.user,
+        status=ProjectMember.STATUS_ACCEPTED
+    )
     projects = [m.project for m in memberships]
 
     return render(request, "core/project_list.html", {
@@ -33,31 +42,39 @@ def project_create(request):
             ProjectMember.objects.create(
                 user=request.user,
                 project=project,
-                is_admin=True
+                is_admin=True,
+                status=ProjectMember.STATUS_ACCEPTED
             )
 
             return redirect("project_list")
 
     return render(request, "core/project_create.html")
 
+
 @login_required
 def project_detail(request, project_id):
     project = get_object_or_404(Project, id=project_id)
 
-    # sprawdzenie czy użytkownik należy do projektu
+    # tylko zaakceptowani członkowie
     if not ProjectMember.objects.filter(
         project=project,
-        user=request.user
+        user=request.user,
+        status=ProjectMember.STATUS_ACCEPTED
     ).exists():
         return redirect("project_list")
 
-    members = ProjectMember.objects.filter(project=project)
+    members = ProjectMember.objects.filter(
+        project=project,
+        status=ProjectMember.STATUS_ACCEPTED
+    )
+
     tasks = Task.objects.filter(project=project)
 
     is_admin = ProjectMember.objects.filter(
         project=project,
         user=request.user,
-        is_admin=True
+        is_admin=True,
+        status=ProjectMember.STATUS_ACCEPTED
     ).exists()
 
     return render(request, "core/project_detail.html", {
@@ -68,15 +85,20 @@ def project_detail(request, project_id):
     })
 
 
+# ======================
+# USERS / INVITES (TEMP)
+# ======================
+
 @login_required
 def project_add_user(request, project_id):
     project = get_object_or_404(Project, id=project_id)
 
-    # tylko admin
+    # tylko admin (zaakceptowany)
     if not ProjectMember.objects.filter(
         project=project,
         user=request.user,
-        is_admin=True
+        is_admin=True,
+        status=ProjectMember.STATUS_ACCEPTED
     ).exists():
         return redirect("project_detail", project_id=project.id)
 
@@ -88,10 +110,15 @@ def project_add_user(request, project_id):
         try:
             user = User.objects.get(username=username)
 
+            # NA RAZIE: dodajemy jako accepted
+            # (w KROKU 22 zmienimy to na pending)
             ProjectMember.objects.get_or_create(
                 project=project,
                 user=user,
-                defaults={"is_admin": False}
+                defaults={
+                    "is_admin": False,
+                    "status": ProjectMember.STATUS_ACCEPTED
+                }
             )
 
             return redirect("project_detail", project_id=project.id)
@@ -103,6 +130,11 @@ def project_add_user(request, project_id):
         "project": project,
         "error": error
     })
+
+
+# ======================
+# AUTH
+# ======================
 
 def register(request):
     if request.method == "POST":
@@ -118,19 +150,28 @@ def register(request):
         "form": form
     })
 
+
+# ======================
+# TASKS
+# ======================
+
 @login_required
 def task_create(request, project_id):
     project = get_object_or_404(Project, id=project_id)
 
-    # tylko admin projektu
+    # tylko admin (zaakceptowany)
     if not ProjectMember.objects.filter(
         project=project,
         user=request.user,
-        is_admin=True
+        is_admin=True,
+        status=ProjectMember.STATUS_ACCEPTED
     ).exists():
         return redirect("project_detail", project_id=project.id)
 
-    members = ProjectMember.objects.filter(project=project)
+    members = ProjectMember.objects.filter(
+        project=project,
+        status=ProjectMember.STATUS_ACCEPTED
+    )
 
     if request.method == "POST":
         title = request.POST.get("title")
@@ -140,7 +181,7 @@ def task_create(request, project_id):
             assigned_user = None
             if assigned_to_id:
                 assigned_user = User.objects.get(id=assigned_to_id)
-        
+
             task = Task.objects.create(
                 title=title,
                 project=project,
@@ -160,15 +201,12 @@ def task_create(request, project_id):
                 }
             )
 
-
             return redirect("project_detail", project_id=project.id)
 
     return render(request, "core/task_create.html", {
         "project": project,
         "members": members
     })
-
-from django.http import HttpResponse
 
 
 @login_required
@@ -179,10 +217,11 @@ def task_toggle_status(request, task_id):
     task = get_object_or_404(Task, id=task_id)
     project = task.project
 
-    # tylko członkowie projektu
+    # tylko zaakceptowani członkowie
     if not ProjectMember.objects.filter(
         project=project,
-        user=request.user
+        user=request.user,
+        status=ProjectMember.STATUS_ACCEPTED
     ).exists():
         return HttpResponse(status=403)
 
@@ -202,4 +241,3 @@ def task_toggle_status(request, task_id):
     )
 
     return HttpResponse(status=204)
-

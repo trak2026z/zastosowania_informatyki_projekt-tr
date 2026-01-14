@@ -15,15 +15,31 @@ class Project(models.Model):
 
 
 class ProjectMember(models.Model):
+    STATUS_PENDING = "pending"
+    STATUS_ACCEPTED = "accepted"
+    STATUS_REJECTED = "rejected"
+
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending"),
+        (STATUS_ACCEPTED, "Accepted"),
+        (STATUS_REJECTED, "Rejected"),
+    ]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     project = models.ForeignKey(Project, on_delete=models.CASCADE)
     is_admin = models.BooleanField(default=False)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING
+    )
 
     class Meta:
         unique_together = ("user", "project")
 
     def __str__(self):
-        return f"{self.user.username} - {self.project.name}"
+        return f"{self.user.username} - {self.project.name} ({self.status})"
+
 
 
 class Task(models.Model):
