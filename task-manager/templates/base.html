@@ -36,6 +36,20 @@
         }
     };
 </script>
+<script>
+document.addEventListener("click", function (e) {
+    if (e.target.classList.contains("toggle-btn")) {
+        const taskId = e.target.dataset.taskId;
+
+        fetch(`/tasks/${taskId}/toggle/`, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}"
+            }
+        });
+    }
+});
+</script>
 
 </body>
 </html>

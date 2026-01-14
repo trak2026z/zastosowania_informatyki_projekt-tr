@@ -2,6 +2,10 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 import json
 
 
+import json
+from channels.generic.websocket import AsyncWebsocketConsumer
+
+
 class ProjectConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.project_id = self.scope["url_route"]["kwargs"]["project_id"]
@@ -33,11 +37,13 @@ class ProjectConsumer(AsyncWebsocketConsumer):
             "type": "task_status_changed",
             "task": event["task"]
         }))
+
     async def user_added(self, event):
         await self.send(text_data=json.dumps({
             "type": "user_added",
             "user": event["user"]
         }))
+
     async def user_rejected(self, event):
         await self.send(text_data=json.dumps({
             "type": "user_rejected",

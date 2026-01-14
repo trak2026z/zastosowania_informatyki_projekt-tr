@@ -216,17 +216,33 @@ def task_toggle_status(request, task_id):
     task = get_object_or_404(Task, id=task_id)
     project = task.project
 
-    # tylko zaakceptowani członkowie
-    if not ProjectMember.objects.filter(
+    # sprawdzenie członkostwa (tylko zaakceptowani)
+    member = ProjectMember.objects.filter(
         project=project,
         user=request.user,
         status=ProjectMember.STATUS_ACCEPTED
-    ).exists():
+    ).first()
+
+    if not member:
         return HttpResponse(status=403)
 
-    task.completed = not task.completed
-    task.save()
+    # LOGIKA UPRAWNIEŃ:
+    # - jeśli zadanie ma przypisaną osobę → tylko ona może zmienić status
+    # - jeśli nie ma przypisanej osoby → tylko admin
+    if task.assigned_to:
+        if task.assigned_to != request.user:
+            return HttpResponse(status=403)
+    else:
+        if not member.is_admin:
+            return HttpResponse(status=403)
 
+    # zmiana statusu + czas
+    if task.completed:
+        task.mark_uncompleted()
+    else:
+        task.mark_completed()
+
+    # realtime broadcast do projektu
     channel_layer = get_channel_layer()
     async_to_sync(channel_layer.group_send)(
         f"project_{project.id}",
@@ -235,6 +251,10 @@ def task_toggle_status(request, task_id):
             "task": {
                 "id": task.id,
                 "completed": task.completed,
+                "completed_at": (
+                    task.completed_at.isoformat()
+                    if task.completed_at else None
+                )
             }
         }
     )

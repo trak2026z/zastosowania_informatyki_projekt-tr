@@ -4,10 +4,16 @@
 
 {% block content %}
 <h1>Project: {{ project.name }}</h1>
+
 {% if is_admin %}
     <p>
         <a href="/projects/{{ project.id }}/add-user/">
             Invite user to project
+        </a>
+    </p>
+    <p>
+        <a href="/projects/{{ project.id }}/tasks/create/">
+            Add task
         </a>
     </p>
 {% endif %}
@@ -27,8 +33,56 @@
             <strong class="status">
                 {% if task.completed %}(done){% else %}(todo){% endif %}
             </strong>
-            <button class="toggle-btn" data-task-id="{{ task.id }}">toggle</button>
+            <button
+                type="button"
+                class="toggle-btn"
+                data-task-id="{{ task.id }}">
+                toggle
+            </button>
         </li>
     {% endfor %}
 </ul>
+
+<!-- === PROJECT WEBSOCKET === -->
+<script>
+    const projectId = "{{ project.id }}";
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+
+    const projectSocket = new WebSocket(
+        `${protocol}://${window.location.host}/ws/projects/${projectId}/`
+    );
+
+    projectSocket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+
+        if (data.type === "task_status_changed") {
+            const li = document.querySelector(
+                `li[data-task-id="${data.task.id}"]`
+            );
+            if (!li) return;
+
+            const status = li.querySelector(".status");
+            status.textContent = data.task.completed ? "(done)" : "(todo)";
+        }
+
+        if (data.type === "task_created") {
+            const list = document.getElementById("task-list");
+
+            const li = document.createElement("li");
+            li.setAttribute("data-task-id", data.task.id);
+
+            li.innerHTML = `
+                ${data.task.title}
+                <strong class="status">(todo)</strong>
+                <button type="button"
+                        class="toggle-btn"
+                        data-task-id="${data.task.id}">
+                    toggle
+                </button>
+            `;
+
+            list.appendChild(li);
+        }
+    };
+</script>
 {% endblock %}
