@@ -1,8 +1,10 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from .models import ProjectMember, Project, Task
-from django.shortcuts import get_object_or_404
-
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.models import User
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth import login
 
 @login_required
 def project_list(request):
@@ -60,4 +62,55 @@ def project_detail(request, project_id):
         "members": members,
         "tasks": tasks,
         "is_admin": is_admin,
+    })
+
+
+@login_required
+def project_add_user(request, project_id):
+    project = get_object_or_404(Project, id=project_id)
+
+    # tylko admin
+    if not ProjectMember.objects.filter(
+        project=project,
+        user=request.user,
+        is_admin=True
+    ).exists():
+        return redirect("project_detail", project_id=project.id)
+
+    error = None
+
+    if request.method == "POST":
+        username = request.POST.get("username")
+
+        try:
+            user = User.objects.get(username=username)
+
+            ProjectMember.objects.get_or_create(
+                project=project,
+                user=user,
+                defaults={"is_admin": False}
+            )
+
+            return redirect("project_detail", project_id=project.id)
+
+        except User.DoesNotExist:
+            error = "User does not exist"
+
+    return render(request, "core/project_add_user.html", {
+        "project": project,
+        "error": error
+    })
+
+def register(request):
+    if request.method == "POST":
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect("project_list")
+    else:
+        form = UserCreationForm()
+
+    return render(request, "registration/register.html", {
+        "form": form
     })

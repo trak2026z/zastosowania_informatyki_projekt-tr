@@ -21,6 +21,10 @@
 </ul>
 
 
-    <a href="/logout/">Logout</a>
+    <form method="post" action="/logout/">
+    {% csrf_token %}
+    <button type="submit">Logout</button>
+</form>
+
 </body>
 </html>
