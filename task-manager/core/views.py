@@ -110,16 +110,15 @@ def project_add_user(request, project_id):
         try:
             user = User.objects.get(username=username)
 
-            # NA RAZIE: dodajemy jako accepted
-            # (w KROKU 22 zmienimy to na pending)
             ProjectMember.objects.get_or_create(
                 project=project,
                 user=user,
                 defaults={
                     "is_admin": False,
-                    "status": ProjectMember.STATUS_ACCEPTED
+                    "status": ProjectMember.STATUS_PENDING
                 }
             )
+
 
             return redirect("project_detail", project_id=project.id)
 
@@ -241,3 +240,44 @@ def task_toggle_status(request, task_id):
     )
 
     return HttpResponse(status=204)
+
+@login_required
+def my_invitations(request):
+    invitations = ProjectMember.objects.filter(
+        user=request.user,
+        status=ProjectMember.STATUS_PENDING
+    )
+
+    return render(request, "core/my_invitations.html", {
+        "invitations": invitations
+    })
+
+
+@login_required
+def accept_invitation(request, member_id):
+    membership = get_object_or_404(
+        ProjectMember,
+        id=member_id,
+        user=request.user,
+        status=ProjectMember.STATUS_PENDING
+    )
+
+    membership.status = ProjectMember.STATUS_ACCEPTED
+    membership.save()
+
+    return redirect("my_invitations")
+
+
+@login_required
+def reject_invitation(request, member_id):
+    membership = get_object_or_404(
+        ProjectMember,
+        id=member_id,
+        user=request.user,
+        status=ProjectMember.STATUS_PENDING
+    )
+
+    membership.status = ProjectMember.STATUS_REJECTED
+    membership.save()
+
+    return redirect("my_invitations")

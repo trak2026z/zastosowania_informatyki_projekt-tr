@@ -9,6 +9,9 @@ from .views import (
     register,
     task_create,
     task_toggle_status,
+    my_invitations,
+    accept_invitation,
+    reject_invitation,
 )
 
 urlpatterns = [
@@ -31,7 +34,10 @@ urlpatterns = [
     task_toggle_status,
     name="task_toggle_status"
     ),
-    
+    path("invitations/", my_invitations, name="my_invitations"),
+    path("invitations/<int:member_id>/accept/", accept_invitation, name="accept_invitation"),
+    path("invitations/<int:member_id>/reject/", reject_invitation, name="reject_invitation"),
+
 
 
 

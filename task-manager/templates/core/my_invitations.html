@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My invitations</title>
+</head>
+<body>
+
+<h1>My invitations</h1>
+
+<ul>
+    {% for invite in invitations %}
+        <li>
+            Project: {{ invite.project.name }}
+
+            <a href="/invitations/{{ invite.id }}/accept/">Accept</a>
+            <a href="/invitations/{{ invite.id }}/reject/">Reject</a>
+        </li>
+    {% empty %}
+        <li>No invitations</li>
+    {% endfor %}
+</ul>
+
+<a href="/">Back to projects</a>
+
+</body>
+</html>
