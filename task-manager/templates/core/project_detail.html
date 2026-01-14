@@ -25,24 +25,41 @@
     {% endfor %}
 </ul>
 
-<h2>Tasks</h2>
+<h2>TODO</h2>
 <ul id="task-list">
-    {% for task in tasks %}
+    {% for task in todo_tasks %}
         <li data-task-id="{{ task.id }}">
             {{ task.title }}
-            <strong class="status">
-                {% if task.completed %}(done){% else %}(todo){% endif %}
-            </strong>
-            <button
-                type="button"
-                class="toggle-btn"
-                data-task-id="{{ task.id }}">
+            <strong class="status">(todo)</strong>
+            <button type="button"
+                    class="toggle-btn"
+                    data-task-id="{{ task.id }}">
                 toggle
             </button>
         </li>
+    {% empty %}
+        <li>No tasks</li>
     {% endfor %}
 </ul>
 
+<h2>DONE</h2>
+<ul id="done-task-list">
+    {% for task in done_tasks %}
+        <li data-task-id="{{ task.id }}">
+            {{ task.title }}
+            <strong class="status">
+                (done{% if task.completed_at %} at {{ task.completed_at|date:"H:i" }}{% endif %})
+            </strong>
+            <button type="button"
+                    class="toggle-btn"
+                    data-task-id="{{ task.id }}">
+                undo
+            </button>
+        </li>
+    {% empty %}
+        <li>No completed tasks</li>
+    {% endfor %}
+</ul>
 <!-- === PROJECT WEBSOCKET === -->
 <script>
     const projectId = "{{ project.id }}";
@@ -56,14 +73,25 @@
         const data = JSON.parse(event.data);
 
         if (data.type === "task_status_changed") {
-            const li = document.querySelector(
-                `li[data-task-id="${data.task.id}"]`
-            );
-            if (!li) return;
+    const li = document.querySelector(
+        `li[data-task-id="${data.task.id}"]`
+    );
+    if (!li) return;
 
-            const status = li.querySelector(".status");
-            status.textContent = data.task.completed ? "(done)" : "(todo)";
-        }
+    li.remove();
+
+    if (data.task.completed) {
+        const doneList = document.getElementById("done-task-list");
+        li.querySelector(".status").textContent = "(done)";
+        li.querySelector(".toggle-btn").textContent = "undo";
+        doneList.appendChild(li);
+    } else {
+        const todoList = document.getElementById("task-list");
+        li.querySelector(".status").textContent = "(todo)";
+        li.querySelector(".toggle-btn").textContent = "toggle";
+        todoList.appendChild(li);
+    }
+}
 
         if (data.type === "task_created") {
             const list = document.getElementById("task-list");

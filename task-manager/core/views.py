@@ -68,7 +68,9 @@ def project_detail(request, project_id):
         status=ProjectMember.STATUS_ACCEPTED
     )
 
-    tasks = Task.objects.filter(project=project)
+    todo_tasks = Task.objects.filter(project=project, completed=False)
+    done_tasks = Task.objects.filter(project=project, completed=True)
+
 
     is_admin = ProjectMember.objects.filter(
         project=project,
@@ -80,7 +82,8 @@ def project_detail(request, project_id):
     return render(request, "core/project_detail.html", {
         "project": project,
         "members": members,
-        "tasks": tasks,
+        "todo_tasks": todo_tasks,
+        "done_tasks": done_tasks,
         "is_admin": is_admin,
     })
 
