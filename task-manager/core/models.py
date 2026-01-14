@@ -3,15 +3,13 @@ from django.contrib.auth.models import User
 
 
 class Project(models.Model):
-    name = models.CharField(max_length=200)
-    owner = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="owned_projects"
-    )
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.name
+
 
 
 class ProjectMember(models.Model):
@@ -42,25 +40,35 @@ class ProjectMember(models.Model):
 
 
 
+from django.utils import timezone
+
 class Task(models.Model):
-    title = models.CharField(max_length=200)
-    completed = models.BooleanField(default=False)
-
-    project = models.ForeignKey(
-        Project,
-        on_delete=models.CASCADE,
-        related_name="tasks"
-    )
-
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
     assigned_to = models.ForeignKey(
         User,
-        on_delete=models.SET_NULL,
         null=True,
-        blank=True
+        blank=True,
+        on_delete=models.SET_NULL
     )
+    completed = models.BooleanField(default=False)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    def mark_completed(self):
+        if not self.completed:
+            self.completed = True
+            self.completed_at = timezone.now()
+            self.save()
+
+    def mark_uncompleted(self):
+        self.completed = False
+        self.save()
 
     def __str__(self):
         return self.title
+
 
 from django.utils import timezone
 
