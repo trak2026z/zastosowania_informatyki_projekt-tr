@@ -114,3 +114,39 @@ def register(request):
     return render(request, "registration/register.html", {
         "form": form
     })
+
+@login_required
+def task_create(request, project_id):
+    project = get_object_or_404(Project, id=project_id)
+
+    # tylko admin projektu
+    if not ProjectMember.objects.filter(
+        project=project,
+        user=request.user,
+        is_admin=True
+    ).exists():
+        return redirect("project_detail", project_id=project.id)
+
+    members = ProjectMember.objects.filter(project=project)
+
+    if request.method == "POST":
+        title = request.POST.get("title")
+        assigned_to_id = request.POST.get("assigned_to")
+
+        if title:
+            assigned_user = None
+            if assigned_to_id:
+                assigned_user = User.objects.get(id=assigned_to_id)
+
+            Task.objects.create(
+                title=title,
+                project=project,
+                assigned_to=assigned_user
+            )
+
+            return redirect("project_detail", project_id=project.id)
+
+    return render(request, "core/task_create.html", {
+        "project": project,
+        "members": members
+    })

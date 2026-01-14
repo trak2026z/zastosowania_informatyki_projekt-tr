@@ -1,8 +1,30 @@
 from django.urls import path
 from .views import project_list, project_create, project_detail
 
+from .views import (
+    project_list,
+    project_create,
+    project_detail,
+    project_add_user,
+    register,
+    task_create
+)
+
 urlpatterns = [
     path("", project_list, name="project_list"),
     path("projects/create/", project_create, name="project_create"),
     path("projects/<int:project_id>/", project_detail, name="project_detail"),
+    path(
+        "projects/<int:project_id>/add-user/",
+        project_add_user,
+        name="project_add_user"
+    ),
+    path("register/", register, name="register"),
+    path(
+    "projects/<int:project_id>/tasks/create/",
+    task_create,
+    name="task_create"
+),
+
+
 ]

@@ -5,7 +5,11 @@
 </head>
 <body>
     <h1>Project: {{ project.name }}</h1>
-
+    {% if is_admin %}
+    <a href="/projects/{{ project.id }}/add-user/">
+        Add user to project
+    </a>
+{% endif %}
     <h2>Members</h2>
     <ul>
         {% for m in members %}
@@ -27,6 +31,11 @@
             <li>No tasks</li>
         {% endfor %}
     </ul>
+    {% if is_admin %}
+    <a href="/projects/{{ project.id }}/tasks/create/">
+        Add task
+    </a>
+{% endif %}
 
     <a href="/">Back to projects</a>
 </body>
