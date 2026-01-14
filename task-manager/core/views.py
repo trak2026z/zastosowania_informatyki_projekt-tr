@@ -262,12 +262,14 @@ def accept_invitation(request, member_id):
         status=ProjectMember.STATUS_PENDING
     )
 
+    # zmiana statusu
     membership.status = ProjectMember.STATUS_ACCEPTED
     membership.save()
 
     project = membership.project
-
     channel_layer = get_channel_layer()
+
+    # 1️⃣ REALTIME: dodanie usera do projektu
     async_to_sync(channel_layer.group_send)(
         f"project_{project.id}",
         {
@@ -279,7 +281,17 @@ def accept_invitation(request, member_id):
         }
     )
 
+    # 2️⃣ REALTIME: powiadomienie admina (navbar)
+    async_to_sync(channel_layer.group_send)(
+        f"user_{project.owner.id}",
+        {
+            "type": "invitation_accepted",
+            "username": membership.user.username,
+        }
+    )
+
     return redirect("my_invitations")
+
 
 
 
@@ -295,4 +307,18 @@ def reject_invitation(request, member_id):
     membership.status = ProjectMember.STATUS_REJECTED
     membership.save()
 
+    project = membership.project
+
+    channel_layer = get_channel_layer()
+    async_to_sync(channel_layer.group_send)(
+        f"user_{project.owner.id}",
+        {
+            "type": "invitation_rejected",
+            "username": membership.user.username,
+        }
+    )
+
+
+
     return redirect("my_invitations")
+

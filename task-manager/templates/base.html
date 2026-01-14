@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}Task Manager{% endblock %}</title>
+</head>
+<body>
+
+<nav style="border-bottom:1px solid #ccc; padding:10px;">
+    <a href="/">Projects</a> |
+    <a href="/invitations/">Invitations</a> |
+    <strong id="notifications">No notifications</strong>
+</nav>
+
+<hr>
+
+{% block content %}{% endblock %}
+
+<script>
+    // === USER WEBSOCKET (GLOBAL) ===
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const socket = new WebSocket(
+        `${protocol}://${window.location.host}/ws/user/`
+    );
+
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+
+        const notif = document.getElementById("notifications");
+
+        if (data.type === "invitation_rejected") {
+            notif.textContent = "Invitation rejected by " + data.username;
+        }
+
+        if (data.type === "invitation_accepted") {
+            notif.textContent = data.username + " joined your project";
+        }
+    };
+</script>
+
+</body>
+</html>
