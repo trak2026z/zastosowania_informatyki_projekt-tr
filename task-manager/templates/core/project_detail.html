@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ project.name }}</title>
+</head>
+<body>
+    <h1>Project: {{ project.name }}</h1>
+
+    <h2>Members</h2>
+    <ul>
+        {% for m in members %}
+            <li>
+                {{ m.user.username }}
+                {% if m.is_admin %}(admin){% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+
+    <h2>Tasks</h2>
+    <ul>
+        {% for task in tasks %}
+            <li>
+                {{ task.title }}
+                {% if task.completed %}(done){% endif %}
+            </li>
+        {% empty %}
+            <li>No tasks</li>
+        {% endfor %}
+    </ul>
+
+    <a href="/">Back to projects</a>
+</body>
+</html>
