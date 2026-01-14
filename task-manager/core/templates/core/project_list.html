@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My projects</title>
+</head>
+<body>
+    <h1>My projects</h1>
+
+    <ul>
+        {% for project in projects %}
+            <li>{{ project.name }}</li>
+        {% empty %}
+            <li>No projects</li>
+        {% endfor %}
+    </ul>
+
+    <a href="/logout/">Logout</a>
+</body>
+</html>

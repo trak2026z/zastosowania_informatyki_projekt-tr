@@ -5,6 +5,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
+
 
 @login_required
 def project_list(request):
@@ -137,12 +140,26 @@ def task_create(request, project_id):
             assigned_user = None
             if assigned_to_id:
                 assigned_user = User.objects.get(id=assigned_to_id)
-
-            Task.objects.create(
+        
+            task = Task.objects.create(
                 title=title,
                 project=project,
                 assigned_to=assigned_user
             )
+
+            channel_layer = get_channel_layer()
+            async_to_sync(channel_layer.group_send)(
+                f"project_{project.id}",
+                {
+                    "type": "task_created",
+                    "task": {
+                        "id": task.id,
+                        "title": task.title,
+                        "assigned_to": task.assigned_to.username if task.assigned_to else None,
+                    }
+                }
+            )
+
 
             return redirect("project_detail", project_id=project.id)
 

@@ -21,3 +21,10 @@ class ProjectConsumer(AsyncWebsocketConsumer):
             self.group_name,
             self.channel_name
         )
+
+    async def task_created(self, event):
+        await self.send(text_data=json.dumps({
+            "type": "task_created",
+            "task": event["task"]
+        }))
+
