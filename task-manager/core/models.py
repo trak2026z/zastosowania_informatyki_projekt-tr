@@ -61,3 +61,53 @@ class Task(models.Model):
 
     def __str__(self):
         return self.title
+
+from django.utils import timezone
+
+class Notification(models.Model):
+    TYPE_TASK_COMPLETED = "task_completed"
+    TYPE_TASK_ASSIGNED = "task_assigned"
+    TYPE_USER_JOINED = "user_joined"
+    TYPE_USER_REMOVED = "user_removed"
+    TYPE_PROJECT_INVITE = "project_invite"
+
+    TYPE_CHOICES = [
+        (TYPE_TASK_COMPLETED, "Task completed"),
+        (TYPE_TASK_ASSIGNED, "Task assigned"),
+        (TYPE_USER_JOINED, "User joined project"),
+        (TYPE_USER_REMOVED, "User removed from project"),
+        (TYPE_PROJECT_INVITE, "Project invitation"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="notifications"
+    )
+
+    type = models.CharField(
+        max_length=50,
+        choices=TYPE_CHOICES
+    )
+
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    # opcjonalne powiązania
+    project = models.ForeignKey(
+        Project,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE
+    )
+
+    task = models.ForeignKey(
+        Task,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE
+    )
+
+    def __str__(self):
+        return f"{self.user.username} - {self.type}"
