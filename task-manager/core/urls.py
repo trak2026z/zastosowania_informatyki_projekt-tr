@@ -7,7 +7,8 @@ from .views import (
     project_detail,
     project_add_user,
     register,
-    task_create
+    task_create,
+    task_toggle_status,
 )
 
 urlpatterns = [
@@ -24,7 +25,15 @@ urlpatterns = [
     "projects/<int:project_id>/tasks/create/",
     task_create,
     name="task_create"
-),
+    ),
+    path(
+    "tasks/<int:task_id>/toggle/",
+    task_toggle_status,
+    name="task_toggle_status"
+    ),
+    
+
+
 
 
 ]

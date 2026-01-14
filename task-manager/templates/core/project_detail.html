@@ -4,39 +4,119 @@
     <title>{{ project.name }}</title>
 </head>
 <body>
-    <h1>Project: {{ project.name }}</h1>
-    {% if is_admin %}
-    <a href="/projects/{{ project.id }}/add-user/">
-        Add user to project
-    </a>
-{% endif %}
-    <h2>Members</h2>
-    <ul>
-        {% for m in members %}
-            <li>
-                {{ m.user.username }}
-                {% if m.is_admin %}(admin){% endif %}
-            </li>
-        {% endfor %}
-    </ul>
 
-    <h2>Tasks</h2>
-    <ul>
-        {% for task in tasks %}
-            <li>
-                {{ task.title }}
-                {% if task.completed %}(done){% endif %}
-            </li>
-        {% empty %}
-            <li>No tasks</li>
-        {% endfor %}
-    </ul>
-    {% if is_admin %}
-    <a href="/projects/{{ project.id }}/tasks/create/">
-        Add task
-    </a>
+<h1>Project: {{ project.name }}</h1>
+
+{% if is_admin %}
+    <a href="/projects/{{ project.id }}/add-user/">Add user to project</a>
 {% endif %}
 
-    <a href="/">Back to projects</a>
+<h2>Members</h2>
+<ul>
+    {% for m in members %}
+        <li>
+            {{ m.user.username }}
+            {% if m.is_admin %}(admin){% endif %}
+        </li>
+    {% endfor %}
+</ul>
+
+<h2>Tasks</h2>
+<ul id="task-list">
+    {% for task in tasks %}
+        <li data-task-id="{{ task.id }}">
+            {{ task.title }}
+            <strong class="status">
+                {% if task.completed %}(done){% else %}(todo){% endif %}
+            </strong>
+
+            <button class="toggle-btn" data-task-id="{{ task.id }}">
+                toggle
+            </button>
+        </li>
+    {% empty %}
+        <li>No tasks</li>
+    {% endfor %}
+</ul>
+
+{% if is_admin %}
+    <a href="/projects/{{ project.id }}/tasks/create/">Add task</a>
+{% endif %}
+
+<br><br>
+<a href="/">Back to projects</a>
+
+<script>
+    // === CSRF ===
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                cookie = cookie.trim();
+                if (cookie.startsWith(name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    const csrftoken = getCookie('csrftoken');
+
+    // === WEBSOCKET ===
+    const projectId = "{{ project.id }}";
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const socket = new WebSocket(
+        `${protocol}://${window.location.host}/ws/projects/${projectId}/`
+    );
+
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+
+        if (data.type === "task_created") {
+            const taskList = document.getElementById("task-list");
+
+            const li = document.createElement("li");
+            li.setAttribute("data-task-id", data.task.id);
+
+            li.innerHTML = `
+                ${data.task.title}
+                <strong class="status">(todo)</strong>
+                <button class="toggle-btn" data-task-id="${data.task.id}">
+                    toggle
+                </button>
+            `;
+
+            taskList.appendChild(li);
+        }
+
+        if (data.type === "task_status_changed") {
+            const li = document.querySelector(
+                `li[data-task-id="${data.task.id}"]`
+            );
+            if (!li) return;
+
+            const status = li.querySelector(".status");
+            status.textContent = data.task.completed ? "(done)" : "(todo)";
+        }
+    };
+
+    // === TOGGLE ===
+    document.addEventListener("click", function(e) {
+        if (e.target.classList.contains("toggle-btn")) {
+            const taskId = e.target.dataset.taskId;
+
+            fetch(`/tasks/${taskId}/toggle/`, {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": csrftoken
+                }
+            });
+        }
+    });
+</script>
+
 </body>
 </html>

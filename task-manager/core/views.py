@@ -167,3 +167,39 @@ def task_create(request, project_id):
         "project": project,
         "members": members
     })
+
+from django.http import HttpResponse
+
+
+@login_required
+def task_toggle_status(request, task_id):
+    if request.method != "POST":
+        return HttpResponse(status=405)
+
+    task = get_object_or_404(Task, id=task_id)
+    project = task.project
+
+    # tylko członkowie projektu
+    if not ProjectMember.objects.filter(
+        project=project,
+        user=request.user
+    ).exists():
+        return HttpResponse(status=403)
+
+    task.completed = not task.completed
+    task.save()
+
+    channel_layer = get_channel_layer()
+    async_to_sync(channel_layer.group_send)(
+        f"project_{project.id}",
+        {
+            "type": "task_status_changed",
+            "task": {
+                "id": task.id,
+                "completed": task.completed,
+            }
+        }
+    )
+
+    return HttpResponse(status=204)
+
