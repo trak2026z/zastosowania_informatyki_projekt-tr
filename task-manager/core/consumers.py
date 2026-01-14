@@ -33,3 +33,8 @@ class ProjectConsumer(AsyncWebsocketConsumer):
             "type": "task_status_changed",
             "task": event["task"]
         }))
+    async def user_added(self, event):
+        await self.send(text_data=json.dumps({
+            "type": "user_added",
+            "user": event["user"]
+        }))

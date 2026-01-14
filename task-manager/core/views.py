@@ -265,7 +265,22 @@ def accept_invitation(request, member_id):
     membership.status = ProjectMember.STATUS_ACCEPTED
     membership.save()
 
+    project = membership.project
+
+    channel_layer = get_channel_layer()
+    async_to_sync(channel_layer.group_send)(
+        f"project_{project.id}",
+        {
+            "type": "user_added",
+            "user": {
+                "username": membership.user.username,
+                "is_admin": membership.is_admin,
+            }
+        }
+    )
+
     return redirect("my_invitations")
+
 
 
 @login_required

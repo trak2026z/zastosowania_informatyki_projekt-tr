@@ -12,7 +12,7 @@
 {% endif %}
 
 <h2>Members</h2>
-<ul>
+<ul id="member-list">
     {% for m in members %}
         <li>
             {{ m.user.username }}
@@ -74,6 +74,14 @@
 
     socket.onmessage = function(event) {
         const data = JSON.parse(event.data);
+        if (data.type === "user_added") {
+    const memberList = document.getElementById("member-list");
+
+    const li = document.createElement("li");
+    li.textContent = data.user.username + (data.user.is_admin ? " (admin)" : "");
+
+    memberList.appendChild(li);
+}
 
         if (data.type === "task_created") {
             const taskList = document.getElementById("task-list");
