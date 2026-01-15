@@ -3,25 +3,100 @@
 {% block title %}Notifications{% endblock %}
 
 {% block content %}
-<h1>Notifications</h1>
 
-<ul>
+<div class="page-header">
+    <h1>Notifications</h1>
+    <p class="page-subtitle">
+        Recent activity and updates
+    </p>
+</div>
+
+<div class="notifications-list">
     {% for n in notifications %}
-        <li>
-            {% if not n.is_read %}
-                <strong>[NEW]</strong>
-            {% endif %}
-            {{ n.message }}
-            <small>({{ n.created_at|date:"Y-m-d H:i" }})</small>
+        <div class="notification-card {% if not n.is_read %}unread{% endif %}">
+            <div class="notification-content">
+                {% if not n.is_read %}
+                    <span class="notification-badge">NEW</span>
+                {% endif %}
+
+                <p class="notification-message">
+                    {{ n.message }}
+                </p>
+
+                <span class="notification-time">
+                    {{ n.created_at|date:"Y-m-d H:i" }}
+                </span>
+            </div>
 
             {% if not n.is_read %}
-                <a href="/notifications/{{ n.id }}/read/">
-                    mark as read
-                </a>
+                <div class="notification-actions">
+                    <a href="/notifications/{{ n.id }}/read/"
+                       class="btn-secondary small">
+                        Mark as read
+                    </a>
+                </div>
             {% endif %}
-        </li>
+        </div>
     {% empty %}
-        <li>No notifications</li>
+        <div class="empty-state">
+            No notifications
+        </div>
     {% endfor %}
-</ul>
+</div>
+
+<style>
+    .notifications-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-width: 800px;
+    }
+
+    .notification-card {
+        background: var(--bg-card);
+        padding: 18px;
+        border-radius: 12px;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .notification-card.unread {
+        border-left: 4px solid var(--color-primary);
+    }
+
+    .notification-content {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .notification-badge {
+        display: inline-block;
+        background: var(--color-primary);
+        color: white;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 12px;
+        width: fit-content;
+    }
+
+    .notification-message {
+        margin: 0;
+        font-size: 15px;
+    }
+
+    .notification-time {
+        font-size: 12px;
+        color: var(--color-muted);
+    }
+
+    .notification-actions .small {
+        font-size: 13px;
+        padding: 6px 10px;
+    }
+</style>
+
 {% endblock %}

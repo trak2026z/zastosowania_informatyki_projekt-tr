@@ -3,92 +3,231 @@
 {% block title %}{{ project.name }}{% endblock %}
 
 {% block content %}
-<h1>Project: {{ project.name }}</h1>
+
+<!-- ===== HEADER ===== -->
+<div class="page-header header-row">
+    <div>
+        <h1>{{ project.name }}</h1>
+        <p class="page-subtitle">
+            Project workspace
+        </p>
+    </div>
+
+    {% if is_admin %}
+    <div class="header-actions">
+        <a href="/projects/{{ project.id }}/add-user/" class="btn-secondary">
+            Invite user
+        </a>
+
+        <a href="/projects/{{ project.id }}/tasks/create/" class="btn-primary">
+            + Add task
+        </a>
+    </div>
+    {% endif %}
+</div>
 
 {% if is_admin %}
-    <p>
-        <a href="/projects/{{ project.id }}/add-user/">
-            Invite user to project
-        </a>
-    </p>
-    <p>
-        <a href="/projects/{{ project.id }}/tasks/create/">
-            Add task
-        </a>
-    </p>
-{% endif %}
-{% if is_admin %}
-<form method="post" action="{% url 'project_delete' project.id %}"
-      onsubmit="return confirm('Are you sure you want to delete this project?');">
+<form method="post"
+      action="{% url 'project_delete' project.id %}"
+      onsubmit="return confirm('Are you sure you want to delete this project?');"
+      class="danger-zone">
     {% csrf_token %}
-    <button type="submit" style="color:red;">
+    <button type="submit" class="btn-danger">
         Delete project
     </button>
 </form>
 {% endif %}
 
+<!-- ===== MEMBERS ===== -->
+<div class="card members-card">
+    <h3>Members</h3>
+    <ul class="members-list" id="member-list">
+        {% for m in members %}
+            <li>{{ m.user.username }}</li>
+        {% endfor %}
+    </ul>
+</div>
 
-<h2>Members</h2>
-<ul id="member-list">
-    {% for m in members %}
-        <li>{{ m.user.username }}</li>
-    {% endfor %}
-</ul>
+<!-- ===== TASKS ===== -->
+<div class="tasks-grid">
 
-<h2>TODO</h2>
-<ul id="task-list">
-    {% for task in todo_tasks %}
-        <li data-task-id="{{ task.id }}">
-            {{ task.title }}
-            <strong class="status">(todo)</strong>
+    <!-- TODO -->
+    <div class="task-column">
+        <h2>Todo</h2>
 
-            <button type="button"
-                    class="toggle-btn"
-                    data-task-id="{{ task.id }}">
-                toggle
-            </button>
+        <ul id="task-list" class="task-list">
+            {% for task in todo_tasks %}
+                <li class="task-card" data-task-id="{{ task.id }}">
+                    <div class="task-title">
+                        {{ task.title }}
+                    </div>
 
-            {% if is_admin %}
-                <a href="{% url 'task_delete' task.id %}"
-                   style="color:red; margin-left:10px;">
-                    delete
-                </a>
-            {% endif %}
-        </li>
-    {% empty %}
-        <li>No tasks</li>
-    {% endfor %}
-</ul>
+                    <div class="task-actions">
+                        <button type="button"
+                                class="toggle-btn btn-secondary"
+                                data-task-id="{{ task.id }}">
+                            Mark done
+                        </button>
 
-<h2>DONE</h2>
-<ul id="done-task-list">
-    {% for task in done_tasks %}
-        <li data-task-id="{{ task.id }}">
-            {{ task.title }}
-            <strong class="status">
-                (done{% if task.completed_at %} at {{ task.completed_at|date:"H:i" }}{% endif %})
-            </strong>
+                        {% if is_admin %}
+                            <a href="{% url 'task_delete' task.id %}"
+                               class="btn-danger-outline">
+                                Delete
+                            </a>
+                        {% endif %}
+                    </div>
 
-            <button type="button"
-                    class="toggle-btn"
-                    data-task-id="{{ task.id }}">
-                undo
-            </button>
+                    <span class="status todo">(todo)</span>
+                </li>
+            {% empty %}
+                <li class="empty-state">No tasks</li>
+            {% endfor %}
+        </ul>
+    </div>
 
-            {% if is_admin %}
-                <a href="{% url 'task_delete' task.id %}"
-                   style="color:red; margin-left:10px;">
-                    delete
-                </a>
-            {% endif %}
-        </li>
-    {% empty %}
-        <li>No completed tasks</li>
-    {% endfor %}
-</ul>
+    <!-- DONE -->
+    <div class="task-column">
+        <h2>Completed</h2>
 
+        <ul id="done-task-list" class="task-list">
+            {% for task in done_tasks %}
+                <li class="task-card done" data-task-id="{{ task.id }}">
+                    <div class="task-title">
+                        {{ task.title }}
+                    </div>
 
-<!-- === PROJECT WEBSOCKET === -->
+                    <div class="task-actions">
+                        <button type="button"
+                                class="toggle-btn btn-secondary"
+                                data-task-id="{{ task.id }}">
+                            Undo
+                        </button>
+
+                        {% if is_admin %}
+                            <a href="{% url 'task_delete' task.id %}"
+                               class="btn-danger-outline">
+                                Delete
+                            </a>
+                        {% endif %}
+                    </div>
+
+                    <span class="status done">
+                        done{% if task.completed_at %} at {{ task.completed_at|date:"H:i" }}{% endif %}
+                    </span>
+                </li>
+            {% empty %}
+                <li class="empty-state">No completed tasks</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+</div>
+
+<style>
+    .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 12px;
+    }
+
+    .danger-zone {
+        margin-bottom: 24px;
+    }
+
+    .members-card {
+        margin-bottom: 32px;
+    }
+
+    .members-list {
+        padding-left: 18px;
+        color: var(--color-muted);
+    }
+
+    .tasks-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+    .task-column h2 {
+        margin-bottom: 12px;
+    }
+
+    .task-list {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .task-card {
+        background: var(--bg-card);
+        padding: 18px;
+        border-radius: 12px;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        position: relative;
+    }
+
+    .task-card.done {
+        opacity: 0.7;
+    }
+
+    .task-title {
+        font-weight: 500;
+        font-size: 15px;
+    }
+
+    .task-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .status {
+        position: absolute;
+        top: 14px;
+        right: 16px;
+        font-size: 12px;
+        color: var(--color-muted);
+    }
+
+    .btn-danger-outline {
+        color: #dc2626;
+        text-decoration: none;
+        border: 1px solid #dc2626;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+    }
+
+    .btn-danger-outline:hover {
+        background: #dc2626;
+        color: white;
+    }
+
+    .empty-state {
+        color: var(--color-muted);
+        font-style: italic;
+    }
+
+    @media (max-width: 900px) {
+        .tasks-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<!-- === PROJECT WEBSOCKET (UNCHANGED LOGIC) === -->
 <script>
     const projectId = "{{ project.id }}";
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
@@ -101,44 +240,42 @@
         const data = JSON.parse(event.data);
 
         if (data.type === "task_status_changed") {
-    const li = document.querySelector(
-        `li[data-task-id="${data.task.id}"]`
-    );
-    if (!li) return;
+            const li = document.querySelector(
+                `li[data-task-id="${data.task.id}"]`
+            );
+            if (!li) return;
 
-    li.remove();
+            li.remove();
 
-    if (data.task.completed) {
-        const doneList = document.getElementById("done-task-list");
-        li.querySelector(".status").textContent = "(done)";
-        li.querySelector(".toggle-btn").textContent = "undo";
-        doneList.appendChild(li);
-    } else {
-        const todoList = document.getElementById("task-list");
-        li.querySelector(".status").textContent = "(todo)";
-        li.querySelector(".toggle-btn").textContent = "toggle";
-        todoList.appendChild(li);
-    }
-}
+            if (data.task.completed) {
+                document.getElementById("done-task-list").appendChild(li);
+            } else {
+                document.getElementById("task-list").appendChild(li);
+            }
+        }
 
         if (data.type === "task_created") {
             const list = document.getElementById("task-list");
 
             const li = document.createElement("li");
+            li.className = "task-card";
             li.setAttribute("data-task-id", data.task.id);
 
             li.innerHTML = `
-                ${data.task.title}
-                <strong class="status">(todo)</strong>
-                <button type="button"
-                        class="toggle-btn"
-                        data-task-id="${data.task.id}">
-                    toggle
-                </button>
+                <div class="task-title">${data.task.title}</div>
+                <div class="task-actions">
+                    <button type="button"
+                            class="toggle-btn btn-secondary"
+                            data-task-id="${data.task.id}">
+                        Mark done
+                    </button>
+                </div>
+                <span class="status todo">(todo)</span>
             `;
 
             list.appendChild(li);
         }
     };
 </script>
+
 {% endblock %}

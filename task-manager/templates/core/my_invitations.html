@@ -1,26 +1,71 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>My invitations</title>
-</head>
-<body>
+{% extends "base.html" %}
 
-<h1>My invitations</h1>
+{% block title %}My invitations{% endblock %}
 
-<ul>
+{% block content %}
+
+<div class="page-header">
+    <h1>My invitations</h1>
+    <p class="page-subtitle">
+        Pending project invitations
+    </p>
+</div>
+
+<div class="invitations-list">
     {% for invite in invitations %}
-        <li>
-            Project: {{ invite.project.name }}
+        <div class="card invitation-card">
+            <div class="invitation-info">
+                <strong>{{ invite.project.name }}</strong>
+            </div>
 
-            <a href="/invitations/{{ invite.id }}/accept/">Accept</a>
-            <a href="/invitations/{{ invite.id }}/reject/">Reject</a>
-        </li>
+            <div class="invitation-actions">
+                <a href="/invitations/{{ invite.id }}/accept/"
+                   class="btn-primary">
+                    Accept
+                </a>
+
+                <a href="/invitations/{{ invite.id }}/reject/"
+                   class="btn-danger-outline">
+                    Reject
+                </a>
+            </div>
+        </div>
     {% empty %}
-        <li>No invitations</li>
+        <div class="empty-state">
+            No invitations
+        </div>
     {% endfor %}
-</ul>
+</div>
 
-<a href="/">Back to projects</a>
+<div style="margin-top: 24px;">
+    <a href="{% url 'project_list' %}" class="btn-secondary">
+        ← Back to projects
+    </a>
+</div>
 
-</body>
-</html>
+<style>
+    .invitations-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 700px;
+    }
+
+    .invitation-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .invitation-info {
+        font-size: 16px;
+    }
+
+    .invitation-actions {
+        display: flex;
+        gap: 10px;
+    }
+</style>
+
+{% endblock %}

@@ -5,23 +5,47 @@ Create project
 {% endblock %}
 
 {% block content %}
-<h1>Create project</h1>
 
-<form method="post">
-    {% csrf_token %}
-    <input type="text"
-           name="name"
-           placeholder="Project name"
-           required>
+<div class="page-header">
+    <h1>Create project</h1>
+    <p class="page-subtitle">
+        Start a new workspace
+    </p>
+</div>
 
-    <button type="submit">
-        Create
-    </button>
-</form>
+<div class="content-center">
+    <div class="card">
+        <form method="post" class="task-form">
+            {% csrf_token %}
 
-<p>
-    <a href="{% url 'project_list' %}">
-        Back
-    </a>
-</p>
+            <div class="form-group">
+                <label for="name">Project name</label>
+                <input type="text"
+                       id="name"
+                       name="name"
+                       placeholder="Enter project name"
+                       required>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">
+                    Create project
+                </button>
+
+                <a href="{% url 'project_list' %}" class="btn-secondary">
+                    Back
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .content-center {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+</style>
+
 {% endblock %}

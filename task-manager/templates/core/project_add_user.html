@@ -5,27 +5,63 @@ Add user
 {% endblock %}
 
 {% block content %}
-<h1>Add user to project: {{ project.name }}</h1>
 
-{% if error %}
-    <p style="color:red">{{ error }}</p>
-{% endif %}
+<div class="page-header">
+    <h1>Add user</h1>
+    <p class="page-subtitle">
+        Project: <strong>{{ project.name }}</strong>
+    </p>
+</div>
 
-<form method="post">
-    {% csrf_token %}
-    <input type="text"
-           name="username"
-           placeholder="Username"
-           required>
+<div class="content-center">
+    <div class="card">
+        {% if error %}
+            <div class="error-message">
+                {{ error }}
+            </div>
+        {% endif %}
 
-    <button type="submit">
-        Add user
-    </button>
-</form>
+        <form method="post" class="task-form">
+            {% csrf_token %}
 
-<p>
-    <a href="{% url 'project_detail' project.id %}">
-        Back
-    </a>
-</p>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text"
+                       id="username"
+                       name="username"
+                       placeholder="Enter username"
+                       required>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">
+                    Add user
+                </button>
+
+                <a href="{% url 'project_detail' project.id %}"
+                   class="btn-secondary">
+                    Back
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .content-center {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .error-message {
+        background: #fee2e2;
+        color: #991b1b;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 18px;
+        font-size: 14px;
+    }
+</style>
+
 {% endblock %}

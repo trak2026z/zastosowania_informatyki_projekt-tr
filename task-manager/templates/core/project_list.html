@@ -5,33 +5,95 @@ My projects
 {% endblock %}
 
 {% block content %}
-<h1>My projects</h1>
 
-<p>
-    <a href="{% url 'my_invitations' %}">
-        My invitations
-    </a>
-</p>
+<div class="page-header header-row">
+    <div>
+        <h1>My projects</h1>
+        <p class="page-subtitle">
+            Manage your workspaces and tasks
+        </p>
+    </div>
 
-<hr>
 
-<p>
-    <a href="{% url 'project_create' %}">
-        Create new project
-    </a>
-</p>
+</div>
 
-<ul>
+<div class="projects-grid">
     {% for project in projects %}
-        <li>
-            <a href="{% url 'project_detail' project.id %}">
-                {{ project.name }}
-            </a>
-        </li>
+        <a href="{% url 'project_detail' project.id %}" class="project-card">
+            <h3>{{ project.name }}</h3>
+            <span class="project-hint">Open project →</span>
+        </a>
     {% empty %}
-        <li>No projects</li>
+        <div class="empty-state">
+            <p>No projects yet</p>
+            <a href="{% url 'project_create' %}" class="btn-primary">
+                Create your first project
+            </a>
+        </div>
     {% endfor %}
-</ul>
+</div>
 
+<style>
+    .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 32px;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 12px;
+    }
+
+    .projects-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 20px;
+    }
+
+    .project-card {
+        background: var(--bg-card);
+        padding: 22px;
+        border-radius: 14px;
+        text-decoration: none;
+        color: var(--color-text);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 120px;
+    }
+
+    .project-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 14px 30px rgba(0,0,0,0.08);
+    }
+
+    .project-card h3 {
+        margin: 0 0 8px 0;
+    }
+
+    .project-hint {
+        font-size: 13px;
+        color: var(--color-muted);
+    }
+
+    .empty-state {
+        background: var(--bg-card);
+        padding: 40px;
+        border-radius: 14px;
+        text-align: center;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+        grid-column: 1 / -1;
+    }
+
+    .empty-state p {
+        margin-bottom: 20px;
+        color: var(--color-muted);
+    }
+</style>
 
 {% endblock %}
