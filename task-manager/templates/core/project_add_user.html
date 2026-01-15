@@ -1,21 +1,31 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Add user</title>
-</head>
-<body>
-    <h1>Add user to project: {{ project.name }}</h1>
+{% extends "base.html" %}
 
-    {% if error %}
-        <p style="color:red">{{ error }}</p>
-    {% endif %}
+{% block title %}
+Add user
+{% endblock %}
 
-    <form method="post">
-        {% csrf_token %}
-        <input type="text" name="username" placeholder="Username" required>
-        <button type="submit">Add user</button>
-    </form>
+{% block content %}
+<h1>Add user to project: {{ project.name }}</h1>
 
-    <a href="/projects/{{ project.id }}/">Back</a>
-</body>
-</html>
+{% if error %}
+    <p style="color:red">{{ error }}</p>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    <input type="text"
+           name="username"
+           placeholder="Username"
+           required>
+
+    <button type="submit">
+        Add user
+    </button>
+</form>
+
+<p>
+    <a href="{% url 'project_detail' project.id %}">
+        Back
+    </a>
+</p>
+{% endblock %}

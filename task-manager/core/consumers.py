@@ -49,6 +49,12 @@ class ProjectConsumer(AsyncWebsocketConsumer):
             "type": "user_rejected",
             "user": event["user"]
         }))
+    async def task_deleted(self, event):
+        await self.send(text_data=json.dumps({
+            "type": "task_deleted",
+            "task_id": event["task_id"]
+        }))
+
 
 
 

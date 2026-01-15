@@ -436,3 +436,108 @@ def mark_notification_read(request, notification_id):
     notification.save()
 
     return redirect("notifications")
+
+@login_required
+def project_delete(request, project_id):
+    project = get_object_or_404(Project, id=project_id)
+
+    # tylko admin (zaakceptowany)
+    if not ProjectMember.objects.filter(
+        project=project,
+        user=request.user,
+        is_admin=True,
+        status=ProjectMember.STATUS_ACCEPTED
+    ).exists():
+        return redirect("project_list")
+
+    if request.method == "POST":
+        members = ProjectMember.objects.filter(
+            project=project,
+            status=ProjectMember.STATUS_ACCEPTED
+        ).select_related("user")
+
+        channel_layer = get_channel_layer()
+
+        # powiadomienia dla wszystkich (oprócz usuwającego)
+        for m in members:
+            if m.user == request.user:
+                continue
+
+            Notification.objects.create(
+                user=m.user,
+                type=Notification.TYPE_PROJECT_DELETED,
+                project=project,
+                message=f"Project '{project.name}' was deleted"
+            )
+
+            async_to_sync(channel_layer.group_send)(
+                f"user_{m.user.id}",
+                {
+                    "type": "notification",
+                    "message": f"Project '{project.name}' was deleted"
+                }
+            )
+
+        project.delete()
+        return redirect("project_list")
+
+    return render(request, "core/project_confirm_delete.html", {
+        "project": project
+    })
+
+@login_required
+def task_delete(request, task_id):
+    task = get_object_or_404(Task, id=task_id)
+    project = task.project
+
+    # tylko admin projektu (zaakceptowany)
+    if not ProjectMember.objects.filter(
+        project=project,
+        user=request.user,
+        is_admin=True,
+        status=ProjectMember.STATUS_ACCEPTED
+    ).exists():
+        return redirect("project_detail", project_id=project.id)
+
+    if request.method == "POST":
+        members = ProjectMember.objects.filter(
+            project=project,
+            status=ProjectMember.STATUS_ACCEPTED
+        ).select_related("user")
+
+        channel_layer = get_channel_layer()
+
+        for m in members:
+            Notification.objects.create(
+                user=m.user,
+                type=Notification.TYPE_TASK_DELETED,
+                project=project,
+                task=task,
+                message=f"Task '{task.title}' was deleted"
+            )
+
+            async_to_sync(channel_layer.group_send)(
+                f"user_{m.user.id}",
+                {
+                    "type": "notification",
+                    "message": f"Task '{task.title}' was deleted"
+                }
+            )
+
+        task_id = task.id
+        task.delete()
+
+        # realtime do projektu (frontend usunie task z listy)
+        async_to_sync(channel_layer.group_send)(
+            f"project_{project.id}",
+            {
+                "type": "task_deleted",
+                "task_id": task_id
+            }
+        )
+
+        return redirect("project_detail", project_id=project.id)
+
+    return render(request, "core/task_confirm_delete.html", {
+        "task": task
+    })

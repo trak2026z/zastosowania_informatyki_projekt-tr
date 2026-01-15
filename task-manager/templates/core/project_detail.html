@@ -17,6 +17,16 @@
         </a>
     </p>
 {% endif %}
+{% if is_admin %}
+<form method="post" action="{% url 'project_delete' project.id %}"
+      onsubmit="return confirm('Are you sure you want to delete this project?');">
+    {% csrf_token %}
+    <button type="submit" style="color:red;">
+        Delete project
+    </button>
+</form>
+{% endif %}
+
 
 <h2>Members</h2>
 <ul id="member-list">
@@ -31,11 +41,19 @@
         <li data-task-id="{{ task.id }}">
             {{ task.title }}
             <strong class="status">(todo)</strong>
+
             <button type="button"
                     class="toggle-btn"
                     data-task-id="{{ task.id }}">
                 toggle
             </button>
+
+            {% if is_admin %}
+                <a href="{% url 'task_delete' task.id %}"
+                   style="color:red; margin-left:10px;">
+                    delete
+                </a>
+            {% endif %}
         </li>
     {% empty %}
         <li>No tasks</li>
@@ -50,16 +68,26 @@
             <strong class="status">
                 (done{% if task.completed_at %} at {{ task.completed_at|date:"H:i" }}{% endif %})
             </strong>
+
             <button type="button"
                     class="toggle-btn"
                     data-task-id="{{ task.id }}">
                 undo
             </button>
+
+            {% if is_admin %}
+                <a href="{% url 'task_delete' task.id %}"
+                   style="color:red; margin-left:10px;">
+                    delete
+                </a>
+            {% endif %}
         </li>
     {% empty %}
         <li>No completed tasks</li>
     {% endfor %}
 </ul>
+
+
 <!-- === PROJECT WEBSOCKET === -->
 <script>
     const projectId = "{{ project.id }}";

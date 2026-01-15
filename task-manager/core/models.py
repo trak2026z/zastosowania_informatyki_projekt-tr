@@ -74,33 +74,30 @@ from django.utils import timezone
 
 class Notification(models.Model):
     TYPE_TASK_COMPLETED = "task_completed"
-    TYPE_TASK_ASSIGNED = "task_assigned"
-    TYPE_USER_JOINED = "user_joined"
-    TYPE_USER_REMOVED = "user_removed"
+    TYPE_TASK_DELETED = "task_deleted"
     TYPE_PROJECT_INVITE = "project_invite"
+    TYPE_PROJECT_DELETED = "project_deleted"
 
     TYPE_CHOICES = [
         (TYPE_TASK_COMPLETED, "Task completed"),
-        (TYPE_TASK_ASSIGNED, "Task assigned"),
-        (TYPE_USER_JOINED, "User joined project"),
-        (TYPE_USER_REMOVED, "User removed from project"),
-        (TYPE_PROJECT_INVITE, "Project invitation"),
+        (TYPE_TASK_DELETED, "Task deleted"),
+        (TYPE_PROJECT_INVITE, "Project invite"),
+        (TYPE_PROJECT_DELETED, "Project deleted"),
     ]
 
-    user = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="notifications"
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, null=True, blank=True
+    )
+    task = models.ForeignKey(
+        Task, on_delete=models.CASCADE, null=True, blank=True
     )
 
-    type = models.CharField(
-        max_length=50,
-        choices=TYPE_CHOICES
-    )
-
+    type = models.CharField(max_length=50, choices=TYPE_CHOICES)
     message = models.TextField()
     is_read = models.BooleanField(default=False)
-    created_at = models.DateTimeField(default=timezone.now)
+    created_at = models.DateTimeField(auto_now_add=True)
+
 
     # opcjonalne powiązania
     project = models.ForeignKey(

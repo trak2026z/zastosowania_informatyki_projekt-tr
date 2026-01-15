@@ -14,6 +14,8 @@ from .views import (
     reject_invitation,
     notification_list,
     mark_notification_read,
+    task_delete,
+    project_delete
 )
 
 urlpatterns = [
@@ -45,6 +47,17 @@ path(
     mark_notification_read,
     name="notification_read"
 ),
+path(
+    "tasks/<int:task_id>/delete/",
+    task_delete,
+    name="task_delete"
+),
+path(
+    "projects/<int:project_id>/delete/",
+    project_delete,
+    name="project_delete"
+),
+
 
 
 
