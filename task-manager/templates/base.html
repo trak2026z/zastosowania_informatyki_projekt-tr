@@ -1,25 +1,137 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>{% block title %}Task Manager{% endblock %}</title>
+
+    <style>
+        :root {
+            --bg-main: #f5f7fb;
+            --bg-card: #ffffff;
+            --color-primary: #4f46e5;
+            --color-text: #1f2937;
+            --color-muted: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: "Segoe UI", system-ui, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg-main);
+            color: var(--color-text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .navbar a {
+            text-decoration: none;
+            color: var(--color-muted);
+            font-weight: 500;
+        }
+
+        .navbar a:hover {
+            color: var(--color-primary);
+        }
+
+        .navbar-left {
+            display: flex;
+            gap: 20px;
+        }
+
+        .navbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .navbar-user {
+            color: var(--color-muted);
+            font-size: 14px;
+        }
+
+        .notification-badge {
+            background: var(--color-primary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 4px;
+        }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background: var(--color-primary);
+            color: white;
+            border-color: var(--color-primary);
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .page-wrapper {
+            flex: 1;
+            padding: 32px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+    </style>
 </head>
 <body>
 
-<nav style="border-bottom:1px solid #ccc; padding:10px;">
-    <a href="/">Projects</a> |
-    <a href="/invitations/">Invitations</a> |
-    <a href="/notifications/">
-        Notifications (<span id="notification-count">{{ unread_notifications }}</span>)
-    </a>
+<nav class="navbar">
+    <div class="navbar-left">
+        <a href="/">Projects</a>
+        <a href="/invitations/">Invitations</a>
+        <a href="/notifications/">
+            Notifications
+            <span id="notification-count" class="notification-badge">
+                {{ unread_notifications }}
+            </span>
+        </a>
+    </div>
+
+    <div class="navbar-right">
+        <span class="navbar-user">
+            Logged in as <strong>{{ request.user.username }}</strong>
+        </span>
+
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">
+                Logout
+            </button>
+        </form>
+    </div>
 </nav>
 
-<hr>
-
-{% block content %}{% endblock %}
+<main class="page-wrapper">
+    {% block content %}{% endblock %}
+</main>
 
 <!-- ===== GLOBAL JS (shared by all pages) ===== -->
 <script>
-    // GLOBAL WebSocket protocol (DECLARE ONCE)
     window.wsProtocol =
         window.location.protocol === "https:" ? "wss" : "ws";
 
@@ -29,47 +141,28 @@
         el.textContent = parseInt(el.textContent) + 1;
     }
 
-    // ===== USER WEBSOCKET (notifications, navbar) =====
     const userSocket = new WebSocket(
         `${window.wsProtocol}://${window.location.host}/ws/user/`
     );
 
-    userSocket.onopen = function () {
-        console.log("USER WS CONNECTED");
-    };
-
     userSocket.onmessage = function(event) {
-        console.log("USER WS RAW:", event.data);
-
         let data;
         try {
             data = JSON.parse(event.data);
-        } catch (e) {
-            console.error("USER WS JSON ERROR", e);
+        } catch {
             return;
         }
 
-        console.log("USER WS PARSED:", data);
-
-        if (data.type === "notification") {
+        if (
+            data.type === "notification" ||
+            data.type === "invitation_accepted" ||
+            data.type === "invitation_rejected"
+        ) {
             incrementNotificationCount();
         }
-
-        if (data.type === "invitation_accepted") {
-            incrementNotificationCount();
-        }
-
-        if (data.type === "invitation_rejected") {
-            incrementNotificationCount();
-        }
-    };
-
-    userSocket.onclose = function () {
-        console.warn("User WebSocket closed");
     };
 </script>
 
-<!-- ===== GLOBAL CLICK HANDLERS ===== -->
 <script>
     document.addEventListener("click", function (e) {
         if (e.target.classList.contains("toggle-btn")) {

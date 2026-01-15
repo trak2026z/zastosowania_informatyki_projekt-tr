@@ -1,28 +1,39 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Add task</title>
-</head>
-<body>
-    <h1>Add task to {{ project.name }}</h1>
+{% extends "base.html" %}
 
-    <form method="post">
-        {% csrf_token %}
+{% block title %}
+Add task
+{% endblock %}
 
-        <input type="text" name="title" placeholder="Task title" required>
+{% block content %}
+<h1>Add task to {{ project.name }}</h1>
 
-        <select name="assigned_to">
-            <option value="">-- assign to --</option>
-            {% for m in members %}
-                <option value="{{ m.user.id }}">
-                    {{ m.user.username }}
-                </option>
-            {% endfor %}
-        </select>
+<form method="post">
+    {% csrf_token %}
 
-        <button type="submit">Create task</button>
-    </form>
+    <input type="text"
+           name="title"
+           placeholder="Task title"
+           required>
 
-    <a href="/projects/{{ project.id }}/">Back</a>
-</body>
-</html>
+    <select name="assigned_to">
+        <option value="">
+            -- assign to --
+        </option>
+        {% for m in members %}
+            <option value="{{ m.user.id }}">
+                {{ m.user.username }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <button type="submit">
+        Create task
+    </button>
+</form>
+
+<p>
+    <a href="{% url 'project_detail' project.id %}">
+        Back
+    </a>
+</p>
+{% endblock %}
