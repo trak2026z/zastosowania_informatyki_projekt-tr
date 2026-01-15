@@ -53,16 +53,18 @@ class ProjectConsumer(AsyncWebsocketConsumer):
 
 
 
+import json
+from channels.generic.websocket import AsyncWebsocketConsumer
+
+
 class UserConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        self.user = self.scope["user"]
-
-        if self.user.is_anonymous:
+        if not self.scope["user"].is_authenticated:
             await self.close()
             return
 
+        self.user = self.scope["user"]
         self.group_name = f"user_{self.user.id}"
-
 
         await self.channel_layer.group_add(
             self.group_name,
@@ -77,14 +79,22 @@ class UserConsumer(AsyncWebsocketConsumer):
             self.channel_name
         )
 
-    async def invitation_rejected(self, event):
+    # ===== EVENTS =====
+
+    async def notification(self, event):
         await self.send(text_data=json.dumps({
-            "type": "invitation_rejected",
-            "username": event["username"]
+            "type": "notification",
+            "message": event["message"]
         }))
 
     async def invitation_accepted(self, event):
         await self.send(text_data=json.dumps({
             "type": "invitation_accepted",
+            "username": event["username"]
+        }))
+
+    async def invitation_rejected(self, event):
+        await self.send(text_data=json.dumps({
+            "type": "invitation_rejected",
             "username": event["username"]
         }))

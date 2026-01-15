@@ -8,47 +8,81 @@
 <nav style="border-bottom:1px solid #ccc; padding:10px;">
     <a href="/">Projects</a> |
     <a href="/invitations/">Invitations</a> |
-    <strong id="notifications">No notifications</strong>
+    <a href="/notifications/">
+        Notifications (<span id="notification-count">{{ unread_notifications }}</span>)
+    </a>
 </nav>
 
 <hr>
 
 {% block content %}{% endblock %}
 
+<!-- ===== GLOBAL JS (shared by all pages) ===== -->
 <script>
-    // === USER WEBSOCKET (GLOBAL) ===
-    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-    const socket = new WebSocket(
-        `${protocol}://${window.location.host}/ws/user/`
+    // GLOBAL WebSocket protocol (DECLARE ONCE)
+    window.wsProtocol =
+        window.location.protocol === "https:" ? "wss" : "ws";
+
+    function incrementNotificationCount() {
+        const el = document.getElementById("notification-count");
+        if (!el) return;
+        el.textContent = parseInt(el.textContent) + 1;
+    }
+
+    // ===== USER WEBSOCKET (notifications, navbar) =====
+    const userSocket = new WebSocket(
+        `${window.wsProtocol}://${window.location.host}/ws/user/`
     );
 
-    socket.onmessage = function(event) {
-        const data = JSON.parse(event.data);
+    userSocket.onopen = function () {
+        console.log("USER WS CONNECTED");
+    };
 
-        const notif = document.getElementById("notifications");
+    userSocket.onmessage = function(event) {
+        console.log("USER WS RAW:", event.data);
 
-        if (data.type === "invitation_rejected") {
-            notif.textContent = "Invitation rejected by " + data.username;
+        let data;
+        try {
+            data = JSON.parse(event.data);
+        } catch (e) {
+            console.error("USER WS JSON ERROR", e);
+            return;
+        }
+
+        console.log("USER WS PARSED:", data);
+
+        if (data.type === "notification") {
+            incrementNotificationCount();
         }
 
         if (data.type === "invitation_accepted") {
-            notif.textContent = data.username + " joined your project";
+            incrementNotificationCount();
+        }
+
+        if (data.type === "invitation_rejected") {
+            incrementNotificationCount();
         }
     };
-</script>
-<script>
-document.addEventListener("click", function (e) {
-    if (e.target.classList.contains("toggle-btn")) {
-        const taskId = e.target.dataset.taskId;
 
-        fetch(`/tasks/${taskId}/toggle/`, {
-            method: "POST",
-            headers: {
-                "X-CSRFToken": "{{ csrf_token }}"
-            }
-        });
-    }
-});
+    userSocket.onclose = function () {
+        console.warn("User WebSocket closed");
+    };
+</script>
+
+<!-- ===== GLOBAL CLICK HANDLERS ===== -->
+<script>
+    document.addEventListener("click", function (e) {
+        if (e.target.classList.contains("toggle-btn")) {
+            const taskId = e.target.dataset.taskId;
+
+            fetch(`/tasks/${taskId}/toggle/`, {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": "{{ csrf_token }}"
+                }
+            });
+        }
+    });
 </script>
 
 </body>

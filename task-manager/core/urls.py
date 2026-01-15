@@ -12,6 +12,8 @@ from .views import (
     my_invitations,
     accept_invitation,
     reject_invitation,
+    notification_list,
+    mark_notification_read,
 )
 
 urlpatterns = [
@@ -37,6 +39,13 @@ urlpatterns = [
     path("invitations/", my_invitations, name="my_invitations"),
     path("invitations/<int:member_id>/accept/", accept_invitation, name="accept_invitation"),
     path("invitations/<int:member_id>/reject/", reject_invitation, name="reject_invitation"),
+    path("notifications/", notification_list, name="notifications"),
+path(
+    "notifications/<int:notification_id>/read/",
+    mark_notification_read,
+    name="notification_read"
+),
+
 
 
 

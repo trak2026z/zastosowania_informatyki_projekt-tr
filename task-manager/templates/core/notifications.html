@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<h1>Notifications</h1>
+
+<ul>
+    {% for n in notifications %}
+        <li>
+            {% if not n.is_read %}
+                <strong>[NEW]</strong>
+            {% endif %}
+            {{ n.message }}
+            <small>({{ n.created_at|date:"Y-m-d H:i" }})</small>
+
+            {% if not n.is_read %}
+                <a href="/notifications/{{ n.id }}/read/">
+                    mark as read
+                </a>
+            {% endif %}
+        </li>
+    {% empty %}
+        <li>No notifications</li>
+    {% endfor %}
+</ul>
+{% endblock %}

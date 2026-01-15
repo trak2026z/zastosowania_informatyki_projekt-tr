@@ -9,6 +9,10 @@ from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 
 from .models import Project, ProjectMember, Task
+from core.models import Notification
+from django.utils import timezone
+
+
 
 
 # ======================
@@ -25,6 +29,7 @@ def project_list(request):
 
     return render(request, "core/project_list.html", {
         "projects": projects
+        
     })
 
 
@@ -92,6 +97,15 @@ def project_detail(request, project_id):
 # USERS / INVITES (TEMP)
 # ======================
 
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.models import User
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
+
+from .models import Project, ProjectMember, Notification
+
+
 @login_required
 def project_add_user(request, project_id):
     project = get_object_or_404(Project, id=project_id)
@@ -113,7 +127,7 @@ def project_add_user(request, project_id):
         try:
             user = User.objects.get(username=username)
 
-            ProjectMember.objects.get_or_create(
+            membership, created = ProjectMember.objects.get_or_create(
                 project=project,
                 user=user,
                 defaults={
@@ -122,6 +136,25 @@ def project_add_user(request, project_id):
                 }
             )
 
+            # jeśli zaproszenie zostało DOPIERO utworzone
+            if created:
+                # zapis powiadomienia do DB
+                Notification.objects.create(
+                    user=user,
+                    type=Notification.TYPE_INVITATION,
+                    project=project,
+                    message=f"You were invited to project '{project.name}'"
+                )
+
+                # realtime do zapraszanego użytkownika
+                channel_layer = get_channel_layer()
+                async_to_sync(channel_layer.group_send)(
+                    f"user_{user.id}",
+                    {
+                        "type": "notification",
+                        "message": f"You were invited to project '{project.name}'"
+                    }
+                )
 
             return redirect("project_detail", project_id=project.id)
 
@@ -132,6 +165,7 @@ def project_add_user(request, project_id):
         "project": project,
         "error": error
     })
+
 
 
 # ======================
@@ -240,10 +274,44 @@ def task_toggle_status(request, task_id):
             return HttpResponse(status=403)
 
     # zmiana statusu + czas
+    was_completed = task.completed
+
     if task.completed:
         task.mark_uncompleted()
     else:
         task.mark_completed()
+
+    # jeśli zadanie zostało właśnie ukończone
+    if not was_completed and task.completed:
+        completed_time = task.completed_at.strftime("%H:%M")
+
+        members = ProjectMember.objects.filter(
+            project=project,
+            status=ProjectMember.STATUS_ACCEPTED
+        ).select_related("user")
+
+        channel_layer = get_channel_layer()
+
+        for m in members:
+            # zapis do DB
+            Notification.objects.create(
+                user=m.user,
+                type=Notification.TYPE_TASK_COMPLETED,
+                project=project,
+                task=task,
+                message=f"{request.user.username} completed task "
+                        f"'{task.title}' at {completed_time}"
+            )
+
+        # realtime (user websocket)
+        async_to_sync(channel_layer.group_send)(
+            f"user_{m.user.id}",
+            {
+                "type": "notification",
+                "message": f"{request.user.username} completed "
+                           f"'{task.title}' at {completed_time}"
+            }
+        )
 
     # realtime broadcast do projektu
     channel_layer = get_channel_layer()
@@ -345,3 +413,26 @@ def reject_invitation(request, member_id):
 
     return redirect("my_invitations")
 
+@login_required
+def notification_list(request):
+    notifications = Notification.objects.filter(
+        user=request.user
+    ).order_by("-created_at")
+
+    return render(request, "core/notifications.html", {
+        "notifications": notifications
+    })
+
+
+@login_required
+def mark_notification_read(request, notification_id):
+    notification = get_object_or_404(
+        Notification,
+        id=notification_id,
+        user=request.user
+    )
+
+    notification.is_read = True
+    notification.save()
+
+    return redirect("notifications")
