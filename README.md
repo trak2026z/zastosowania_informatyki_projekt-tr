@@ -18,7 +18,7 @@ Synchronizacja danych pomiędzy klientami realizowana jest z wykorzystaniem WebS
 - Backend: Django, Django Channels
 - Frontend: Django Templates, JavaScript
 - Baza danych: SQLite (dev)
-- Komunikacja realtime: WebSocket (Django Channels)
+- Komunikacja realtime: WebSocket
 
 ## Architektura
 Aplikacja wykorzystuje architekturę klient–serwer. 
@@ -36,11 +36,7 @@ Sprawdzono poprawność działania:
 - obsługi zaproszeń
 - synchronizacji danych w czasie rzeczywistym
 
-## Uruchomienie projektu
-1. Utworzenie środowiska wirtualnego
-2. Instalacja zależności
-3. Migracja bazy danych
-4. Uruchomienie serwera Django
 
 ## Autorzy
 Projekt wykonany w ramach projektu zaliczeniowego.
+Karol Wąsik
